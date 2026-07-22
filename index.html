@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Сверка версий договора</title>
+<style>
+:root{ color-scheme: light; }
+:root{
+  --ink:#1a1f2b; --muted:#5b6472; --border:#dde1e7; --bg:#f7f8fa; --card:#ffffff;
+  --accent:#2c5cc5; --accent-dark:#204a9c;
+  --add-bg:#e6f4ea; --add-ink:#1e7e34; --add-border:#8fd0a3;
+  --del-bg:#fdecea; --del-ink:#c0392b; --del-border:#f0a89e;
+  --mod-bg:#fff8e0; --mod-ink:#8a6400; --mod-border:#eccd6c;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);}
+.wrap{max-width:1280px;margin:0 auto;padding:26px 22px 60px;}
+h1{font-size:20px;margin:0 0 4px;}
+h3{font-size:13.5px;margin:0 0 8px;font-weight:600;}
+.subtitle{color:var(--muted);font-size:13px;margin:0 0 20px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:14px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media (max-width:860px){.grid2{grid-template-columns:1fr;}}
+.tabbtns{display:flex;gap:6px;margin-bottom:10px;}
+.tabbtn{font-family:inherit;font-size:12px;border:1px solid var(--border);background:#fff;color:var(--muted);padding:6px 11px;border-radius:6px;cursor:pointer;}
+.tabbtn.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+.drivepanel{display:none;border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--bg);margin-bottom:10px;}
+.drivepanel.show{display:block;}
+.localpanel{display:none;border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--bg);margin-bottom:10px;}
+.localpanel.show{display:block;}
+.localpanel input[type=file]{display:none;}
+.localstatus{font-size:11.5px;color:var(--muted);margin-top:6px;}
+.driverow{display:flex;gap:6px;margin-bottom:8px;}
+.driverow input[type=text]{flex:1;border:1px solid var(--border);border-radius:6px;padding:7px 9px;font-size:12.5px;font-family:inherit;}
+.smallbtn{font-family:inherit;font-size:12px;border-radius:6px;padding:7px 11px;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--ink);white-space:nowrap;}
+.smallbtn:hover{background:#f0f2f5;}
+.smallbtn:disabled{opacity:.5;cursor:default;}
+.filelist{max-height:190px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;background:#fff;}
+.fileitem{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;font-size:12px;border-bottom:1px solid var(--border);}
+.fileitem:last-child{border-bottom:none;}
+.fileitem .fname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fileitem .fmeta{color:var(--muted);font-size:11px;white-space:nowrap;}
+.fileitem button{font-family:inherit;font-size:11.5px;border-radius:5px;padding:4px 9px;cursor:pointer;border:1px solid var(--accent);background:#fff;color:var(--accent);}
+.fileitem button:hover{background:var(--accent);color:#fff;}
+.drivehint{font-size:11.5px;color:var(--muted);margin:2px 0 8px;}
+.sourcelabel{font-size:11.5px;color:var(--accent-dark);min-height:15px;margin:0 0 6px;font-weight:600;}
+textarea{width:100%;min-height:230px;resize:vertical;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.5;font-family:inherit;color:var(--ink);}
+.toprow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;}
+.optrow{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);}
+select{font-family:inherit;font-size:12.5px;border:1px solid var(--border);border-radius:6px;padding:5px 7px;}
+.actions{display:flex;gap:10px;align-items:center;justify-content:center;margin:6px 0 18px;}
+button.primary{font-family:inherit;font-size:14px;font-weight:600;border-radius:8px;padding:11px 26px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:#fff;}
+button.primary:hover{background:var(--accent-dark);}
+#error{color:var(--del-ink);font-size:12.5px;text-align:center;margin:0 0 10px;display:none;}
+#results{display:none;}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;}
+.stat{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 14px;font-size:12px;min-width:100px;}
+.stat b{display:block;font-size:18px;font-weight:700;}
+.stat.add b{color:var(--add-ink);} .stat.del b{color:var(--del-ink);} .stat.mod b{color:var(--mod-ink);}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 0 12px;align-items:center;}
+.legend span{display:inline-flex;align-items:center;gap:6px;}
+.swatch{width:12px;height:12px;border-radius:3px;display:inline-block;}
+.hidebtn{margin-left:auto;font-size:12px;display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--muted);}
+.diffhead{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;overflow:hidden;position:sticky;top:0;}
+.diffhead div{background:#eef1f6;padding:9px 14px;font-size:12.5px;font-weight:700;border-right:1px solid var(--border);}
+.diffhead div:last-child{border-right:none;}
+.diffbody{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--border);border-radius:0 0 8px 8px;max-height:640px;overflow-y:auto;}
+.cell{padding:9px 14px;font-size:13px;line-height:1.55;border-bottom:1px solid var(--border);border-right:1px solid var(--border);white-space:pre-wrap;word-break:break-word;}
+.diffbody .cell:nth-child(2n){border-right:none;}
+.cell.equal{background:#fff;color:#3a4150;}
+.cell.equal.collapsed{display:none;}
+.cell.empty{background:#fbfbfc;}
+.cell.del{background:var(--del-bg);color:var(--del-ink);text-decoration:line-through;box-shadow:inset 3px 0 0 var(--del-border);}
+.cell.add{background:var(--add-bg);color:var(--add-ink);box-shadow:inset 3px 0 0 var(--add-border);}
+.cell.mod-left{background:var(--mod-bg);color:#6b5300;text-decoration:line-through;box-shadow:inset 3px 0 0 var(--mod-border);}
+.cell.mod-right{background:var(--mod-bg);color:#6b5300;box-shadow:inset 3px 0 0 var(--mod-border);}
+.footnote{font-size:11.5px;color:var(--muted);margin-top:10px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Сверка версий договора</h1>
+  <p class="subtitle">Загрузите две версии договора (из Google Drive или вставьте текст) и сравните их по пунктам/абзацам. Изменения показываются одновременно в левом и правом окне.</p>
+
+  <div class="grid2">
+    <div class="card" id="card-left">
+      <h3>Версия 1 (исходная)</h3>
+      <div class="tabbtns">
+        <button class="tabbtn active" data-side="left" data-mode="paste">Вставить текст</button>
+        <button class="tabbtn" data-side="left" data-mode="drive">Google Drive</button>
+        <button class="tabbtn" data-side="left" data-mode="local">С компьютера</button>
+      </div>
+      <div class="drivepanel" id="drivepanel-left">
+        <div class="drivehint">Поиск по названию/содержимому файла в Drive (docx, doc, pdf, Google Docs).</div>
+        <div class="driverow">
+          <input type="text" id="driveq-left" placeholder="Название файла или ключевые слова">
+          <button class="smallbtn" data-act="search" data-side="left">Найти</button>
+          <button class="smallbtn" data-act="recent" data-side="left">Последние файлы</button>
+        </div>
+        <div class="filelist" id="filelist-left"></div>
+      </div>
+      <div class="localpanel" id="localpanel-left">
+        <div class="drivehint">Поддерживаются: .doc, .docx, .txt, .md — распаковка и разбор выполняются прямо в браузере, файл никуда не отправляется. .pdf локально не читается — используйте вкладку Google Drive (если доступна).</div>
+        <input type="file" id="localfile-left" accept=".txt,.md,.csv,.docx,.doc,text/plain">
+        <button class="smallbtn" id="localbtn-left">Выбрать файл</button>
+        <div class="localstatus" id="localstatus-left"></div>
+      </div>
+      <div class="sourcelabel" id="sourcelabel-left"></div>
+      <textarea id="text-left" placeholder="Вставьте текст первой версии договора..."></textarea>
+    </div>
+
+    <div class="card" id="card-right">
+      <h3>Версия 2 (новая)</h3>
+      <div class="tabbtns">
+        <button class="tabbtn active" data-side="right" data-mode="paste">Вставить текст</button>
+        <button class="tabbtn" data-side="right" data-mode="drive">Google Drive</button>
+        <button class="tabbtn" data-side="right" data-mode="local">С компьютера</button>
+      </div>
+      <div class="drivepanel" id="drivepanel-right">
+        <div class="drivehint">Поиск по названию/содержимому файла в Drive (docx, doc, pdf, Google Docs).</div>
+        <div class="driverow">
+          <input type="text" id="driveq-right" placeholder="Название файла или ключевые слова">
+          <button class="smallbtn" data-act="search" data-side="right">Найти</button>
+          <button class="smallbtn" data-act="recent" data-side="right">Последние файлы</button>
+        </div>
+        <div class="filelist" id="filelist-right"></div>
+      </div>
+      <div class="localpanel" id="localpanel-right">
+        <div class="drivehint">Поддерживаются: .doc, .docx, .txt, .md — распаковка и разбор выполняются прямо в браузере, файл никуда не отправляется. .pdf локально не читается — используйте вкладку Google Drive (если доступна).</div>
+        <input type="file" id="localfile-right" accept=".txt,.md,.csv,.docx,.doc,text/plain">
+        <button class="smallbtn" id="localbtn-right">Выбрать файл</button>
+        <div class="localstatus" id="localstatus-right"></div>
+      </div>
+      <div class="sourcelabel" id="sourcelabel-right"></div>
+      <textarea id="text-right" placeholder="Вставьте текст второй версии договора..."></textarea>
+    </div>
+  </div>
+
+  <div class="toprow">
+    <div class="optrow">
+      Разбивка на пункты:
+      <select id="splitmode">
+        <option value="auto" selected>Авто</option>
+        <option value="blank">По пустым строкам (абзацы)</option>
+        <option value="line">По строкам (каждая строка — пункт)</option>
+      </select>
+    </div>
+    <div class="optrow">Порог схожести для "изменён": <select id="simthresh">
+      <option value="0.15">низкий (больше пунктов помечено как изменённые)</option>
+      <option value="0.3" selected>средний</option>
+      <option value="0.5">высокий (только близкие правки)</option>
+    </select></div>
+  </div>
+
+  <div id="error"></div>
+  <div class="actions">
+    <button class="primary" id="comparebtn">Сравнить версии</button>
+  </div>
+
+  <div id="results">
+    <div class="card">
+      <div class="stats">
+        <div class="stat"><span>Пунктов, версия 1</span><b id="stat-total-left">0</b></div>
+        <div class="stat"><span>Пунктов, версия 2</span><b id="stat-total-right">0</b></div>
+        <div class="stat add"><span>Добавлено</span><b id="stat-add">0</b></div>
+        <div class="stat del"><span>Удалено</span><b id="stat-del">0</b></div>
+        <div class="stat mod"><span>Изменено</span><b id="stat-mod">0</b></div>
+      </div>
+      <div class="legend">
+        <span><span class="swatch" style="background:var(--add-bg);box-shadow:inset 0 0 0 1px var(--add-border)"></span>Добавлено</span>
+        <span><span class="swatch" style="background:var(--del-bg);box-shadow:inset 0 0 0 1px var(--del-border)"></span>Удалено</span>
+        <span><span class="swatch" style="background:var(--mod-bg);box-shadow:inset 0 0 0 1px var(--mod-border)"></span>Изменено</span>
+        <label class="hidebtn"><input type="checkbox" id="hideunchanged"> Скрыть неизменные пункты</label>
+      </div>
+      <div class="diffhead"><div id="head-left">Версия 1</div><div id="head-right">Версия 2</div></div>
+      <div class="diffbody" id="diffbody"></div>
+      <div class="footnote">Сверка выполняется на уровне пунктов/абзацев (без пословного сравнения внутри пункта). Изменённым считается пункт, чей текст совпадает с прежним лишь частично (порог схожести настраивается выше). Итог требует проверки юристом перед использованием.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// This file is self-contained: it works both inside Cowork (with a live Google Drive tab,
+// via window.cowork.callMcpTool) and as a plain standalone HTML file opened in any browser
+// or hosted on GitHub Pages (paste + local .doc/.docx/.txt upload only, no external calls).
+const DRIVE_AVAILABLE = !!(window.cowork && typeof window.cowork.callMcpTool === 'function');
+
+const state = {
+  left: { mode: 'paste', source: '' },
+  right: { mode: 'paste', source: '' }
+};
+
+if(!DRIVE_AVAILABLE){
+  document.querySelectorAll('.tabbtn[data-mode="drive"]').forEach(b=>{
+    b.disabled = true;
+    b.title = 'Доступно только внутри Cowork';
+    b.style.opacity = '0.45';
+    b.style.cursor = 'not-allowed';
+  });
+}
+
+document.querySelectorAll('.tabbtn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    if(btn.disabled) return;
+    const side = btn.dataset.side, mode = btn.dataset.mode;
+    document.querySelectorAll(`.tabbtn[data-side="${side}"]`).forEach(b=>b.classList.toggle('active', b===btn));
+    document.getElementById(`drivepanel-${side}`).classList.toggle('show', mode==='drive');
+    document.getElementById(`localpanel-${side}`).classList.toggle('show', mode==='local');
+    state[side].mode = mode;
+  });
+});
+
+function escQuote(s){ return s.replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+
+async function callTool(name, args){
+  const r = await window.cowork.callMcpTool(name, args);
+  if(r.isError){
+    let msg = 'Ошибка инструмента';
+    try{ msg = r.content?.[0]?.text || msg; }catch(e){}
+    throw new Error(msg);
+  }
+  if(r.structuredContent) return r.structuredContent;
+  try{ return JSON.parse(r.content[0].text); }catch(e){ return r.content?.[0]?.text; }
+}
+
+const SUPPORTED_MIME = new Set([
+  'application/vnd.google-apps.document',
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.oasis.opendocument.text',
+  'image/png','image/jpeg','image/jpg'
+]);
+
+function fmtDate(iso){
+  if(!iso) return '';
+  try{ return new Date(iso).toLocaleDateString('ru-RU'); }catch(e){ return ''; }
+}
+
+function renderFileList(side, files){
+  const el = document.getElementById(`filelist-${side}`);
+  el.innerHTML = '';
+  const usable = files.filter(f=>f.mimeType !== 'application/vnd.google-apps.folder');
+  if(usable.length===0){ el.innerHTML = '<div class="fileitem"><span class="fname">Ничего не найдено</span></div>'; return; }
+  usable.forEach(f=>{
+    const row = document.createElement('div');
+    row.className = 'fileitem';
+    const supported = SUPPORTED_MIME.has(f.mimeType);
+    row.innerHTML = `<span class="fname" title="${(f.title||'').replace(/"/g,'&quot;')}">${f.title||'(без названия)'}</span>
+      <span class="fmeta">${fmtDate(f.modifiedTime)}</span>`;
+    const btn = document.createElement('button');
+    btn.textContent = supported ? 'Загрузить' : 'Формат не поддерживается';
+    btn.disabled = !supported;
+    btn.addEventListener('click', ()=>loadDriveFile(side, f));
+    row.appendChild(btn);
+    el.appendChild(row);
+  });
+}
+
+async function searchDrive(side){
+  const q = document.getElementById(`driveq-${side}`).value.trim();
+  const el = document.getElementById(`filelist-${side}`);
+  if(!q){ el.innerHTML = '<div class="fileitem"><span class="fname">Введите название или ключевое слово</span></div>'; return; }
+  el.innerHTML = '<div class="fileitem"><span class="fname">Поиск...</span></div>';
+  try{
+    const esc = escQuote(q);
+    const data = await callTool('mcp__8949c4bd-7f58-4c45-b8f4-7b70998c6682__search_files', {
+      query: `title contains '${esc}' or fullText contains '${esc}'`, pageSize: 10, excludeContentSnippets: true
+    });
+    renderFileList(side, data.files || []);
+  }catch(e){
+    el.innerHTML = `<div class="fileitem"><span class="fname">Ошибка поиска: ${(e.message||e).toString().slice(0,150)}</span></div>`;
+  }
+}
+
+async function recentDrive(side){
+  const el = document.getElementById(`filelist-${side}`);
+  el.innerHTML = '<div class="fileitem"><span class="fname">Загрузка...</span></div>';
+  try{
+    const data = await callTool('mcp__8949c4bd-7f58-4c45-b8f4-7b70998c6682__list_recent_files', {
+      pageSize: 10, orderBy: 'lastModified', excludeContentSnippets: true
+    });
+    renderFileList(side, data.files || []);
+  }catch(e){
+    el.innerHTML = `<div class="fileitem"><span class="fname">Ошибка: ${(e.message||e).toString().slice(0,150)}</span></div>`;
+  }
+}
+
+async function loadDriveFile(side, f){
+  const label = document.getElementById(`sourcelabel-${side}`);
+  label.textContent = `Загрузка "${f.title}"...`;
+  try{
+    const data = await callTool('mcp__8949c4bd-7f58-4c45-b8f4-7b70998c6682__read_file_content', { fileId: f.id });
+    const content = data.fileContent || '';
+    document.getElementById(`text-${side}`).value = content;
+    state[side].source = f.title;
+    label.textContent = `Источник: ${f.title} (Google Drive, обновлён ${fmtDate(f.modifiedTime)})`;
+    document.getElementById(`head-${side}`).textContent = (side==='left' ? 'Версия 1: ' : 'Версия 2: ') + f.title;
+  }catch(e){
+    label.textContent = `Не удалось извлечь текст из "${f.title}": ${(e.message||e).toString().slice(0,150)}`;
+  }
+}
+
+document.querySelectorAll('[data-act="search"]').forEach(b=>b.addEventListener('click', ()=>searchDrive(b.dataset.side)));
+document.querySelectorAll('[data-act="recent"]').forEach(b=>b.addEventListener('click', ()=>recentDrive(b.dataset.side)));
+document.querySelectorAll('[id^="driveq-"]').forEach(inp=>inp.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); searchDrive(inp.id.split('-')[1]); }}));
+
+// ---- local file loading ----
+function decodeXmlEntities(s){
+  return s
+    .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'")
+    .replace(/&#(\d+);/g, (m,n)=>String.fromCodePoint(parseInt(n,10)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (m,n)=>String.fromCodePoint(parseInt(n,16)))
+    .replace(/&amp;/g,'&');
+}
+
+function readU16LE(bytes, off){ return bytes[off] | (bytes[off+1]<<8); }
+function readU32LE(bytes, off){ return (bytes[off] | (bytes[off+1]<<8) | (bytes[off+2]<<16) | (bytes[off+3]<<24)) >>> 0; }
+
+function findZipEntry(bytes, entryName){
+  // Locate End Of Central Directory record (search from the end, comment max 65535 bytes)
+  const maxBack = Math.min(bytes.length, 65535 + 22);
+  let eocdOff = -1;
+  for(let i = bytes.length - 22; i >= bytes.length - maxBack && i >= 0; i--){
+    if(readU32LE(bytes, i) === 0x06054b50){ eocdOff = i; break; }
+  }
+  if(eocdOff === -1) throw new Error('Не найден конец ZIP-архива (файл повреждён или не является .docx)');
+  const cdOffset = readU32LE(bytes, eocdOff + 16);
+  const cdEntries = readU16LE(bytes, eocdOff + 10);
+  let off = cdOffset;
+  for(let n=0; n<cdEntries; n++){
+    if(readU32LE(bytes, off) !== 0x02014b50) throw new Error('Некорректная запись центрального каталога ZIP');
+    const method = readU16LE(bytes, off + 10);
+    const compSize = readU32LE(bytes, off + 20);
+    const nameLen = readU16LE(bytes, off + 28);
+    const extraLen = readU16LE(bytes, off + 30);
+    const commentLen = readU16LE(bytes, off + 32);
+    const localHeaderOffset = readU32LE(bytes, off + 42);
+    const nameBytes = bytes.subarray(off + 46, off + 46 + nameLen);
+    const name = new TextDecoder('utf-8').decode(nameBytes);
+    if(name === entryName){
+      const lh = localHeaderOffset;
+      if(readU32LE(bytes, lh) !== 0x04034b50) throw new Error('Некорректный локальный заголовок ZIP');
+      const lNameLen = readU16LE(bytes, lh + 26);
+      const lExtraLen = readU16LE(bytes, lh + 28);
+      const dataStart = lh + 30 + lNameLen + lExtraLen;
+      return { method, data: bytes.subarray(dataStart, dataStart + compSize) };
+    }
+    off += 46 + nameLen + extraLen + commentLen;
+  }
+  return null;
+}
+
+// ---- pure-JS RFC1951 DEFLATE (raw) decoder — no browser API dependency, works everywhere ----
+function tinyInflate(input){
+  let pos = 0, bitBuf = 0, bitCnt = 0;
+  const out = [];
+  function getBit(){
+    if(bitCnt === 0){ bitBuf = input[pos++]; bitCnt = 8; }
+    const b = bitBuf & 1; bitBuf >>= 1; bitCnt--; return b;
+  }
+  function getBits(n){ let v = 0; for(let i=0;i<n;i++) v |= getBit() << i; return v; }
+  function buildHuffman(lengths){
+    const maxBits = Math.max(0, ...lengths);
+    const blCount = new Array(maxBits+1).fill(0);
+    for(const l of lengths) if(l>0) blCount[l]++;
+    let code = 0;
+    const nextCode = new Array(maxBits+1).fill(0);
+    for(let bits=1; bits<=maxBits; bits++){ code = (code + blCount[bits-1]) << 1; nextCode[bits] = code; }
+    const table = {};
+    for(let n=0;n<lengths.length;n++){
+      const len = lengths[n];
+      if(len>0){ if(!table[len]) table[len] = {}; table[len][nextCode[len]] = n; nextCode[len]++; }
+    }
+    return { table, maxBits };
+  }
+  function decodeSymbol(huff){
+    let code = 0, len = 0;
+    while(len < 16){
+      code = (code << 1) | getBit(); len++;
+      if(huff.table[len] && Object.prototype.hasOwnProperty.call(huff.table[len], code)) return huff.table[len][code];
+    }
+    throw new Error('Повреждённый DEFLATE-поток (некорректный код Хаффмана)');
+  }
+  const LEN_BASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+  const LEN_EXTRA = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+  const DIST_BASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+  const DIST_EXTRA = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+  const CLC_ORDER = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+  let finalBlock = false;
+  while(!finalBlock){
+    finalBlock = getBit() === 1;
+    const btype = getBits(2);
+    if(btype === 0){
+      bitBuf = 0; bitCnt = 0;
+      const len = input[pos] | (input[pos+1]<<8); pos += 4;
+      for(let i=0;i<len;i++) out.push(input[pos++]);
+    } else if(btype === 1 || btype === 2){
+      let litHuff, distHuff;
+      if(btype === 1){
+        const litLengths = new Array(288);
+        for(let i=0;i<=143;i++) litLengths[i]=8;
+        for(let i=144;i<=255;i++) litLengths[i]=9;
+        for(let i=256;i<=279;i++) litLengths[i]=7;
+        for(let i=280;i<=287;i++) litLengths[i]=8;
+        const distLengths = new Array(30).fill(5);
+        litHuff = buildHuffman(litLengths); distHuff = buildHuffman(distLengths);
+      } else {
+        const hlit = getBits(5) + 257, hdist = getBits(5) + 1, hclen = getBits(4) + 4;
+        const clcLengths = new Array(19).fill(0);
+        for(let i=0;i<hclen;i++) clcLengths[CLC_ORDER[i]] = getBits(3);
+        const clcHuff = buildHuffman(clcLengths);
+        const allLengths = [];
+        while(allLengths.length < hlit + hdist){
+          const sym = decodeSymbol(clcHuff);
+          if(sym <= 15){ allLengths.push(sym); }
+          else if(sym === 16){ const rep = getBits(2)+3; const prev = allLengths[allLengths.length-1]; for(let i=0;i<rep;i++) allLengths.push(prev); }
+          else if(sym === 17){ const rep = getBits(3)+3; for(let i=0;i<rep;i++) allLengths.push(0); }
+          else if(sym === 18){ const rep = getBits(7)+11; for(let i=0;i<rep;i++) allLengths.push(0); }
+        }
+        litHuff = buildHuffman(allLengths.slice(0, hlit));
+        distHuff = buildHuffman(allLengths.slice(hlit, hlit + hdist));
+      }
+      while(true){
+        const sym = decodeSymbol(litHuff);
+        if(sym < 256){ out.push(sym); }
+        else if(sym === 256){ break; }
+        else {
+          const li = sym - 257;
+          const length = LEN_BASE[li] + getBits(LEN_EXTRA[li]);
+          const dsym = decodeSymbol(distHuff);
+          const dist = DIST_BASE[dsym] + getBits(DIST_EXTRA[dsym]);
+          const start = out.length - dist;
+          for(let i=0;i<length;i++) out.push(out[start+i]);
+        }
+      }
+    } else {
+      throw new Error('Неизвестный тип блока DEFLATE');
+    }
+  }
+  return Uint8Array.from(out);
+}
+
+async function extractDocxText(arrayBuffer){
+  const bytes = new Uint8Array(arrayBuffer);
+  const entry = findZipEntry(bytes, 'word/document.xml');
+  if(!entry) throw new Error('В файле не найден word/document.xml — это не похоже на .docx');
+  let xmlBytes;
+  if(entry.method === 0) xmlBytes = entry.data;
+  else if(entry.method === 8) xmlBytes = tinyInflate(entry.data);
+  else throw new Error('Неподдерживаемый метод сжатия в .docx (' + entry.method + ')');
+  const xml = new TextDecoder('utf-8').decode(xmlBytes);
+  const paraChunks = xml.split(/<\/w:p>/);
+  const paragraphs = [];
+  for(const chunk of paraChunks){
+    let text = '';
+    const tRe = /<w:t[^>]*>([\s\S]*?)<\/w:t>/g;
+    let m;
+    while((m = tRe.exec(chunk)) !== null){ text += decodeXmlEntities(m[1]); }
+    text = text.replace(/\s+/g,' ').trim();
+    if(text) paragraphs.push(text);
+  }
+  if(paragraphs.length === 0) throw new Error('Не удалось извлечь текст из .docx (пустой или нестандартный документ)');
+  return paragraphs.join('\n\n');
+}
+
+// ---- legacy binary .doc (OLE/CFB compound file) reader + FIB/piece-table text extraction ----
+function readU16(b,o){ return b[o] | (b[o+1]<<8); }
+function readU32(b,o){ return (b[o] | (b[o+1]<<8) | (b[o+2]<<16) | (b[o+3]<<24)) >>> 0; }
+function readI32(b,o){ return readU32(b,o) | 0; }
+
+function parseCFB(bytes){
+  if(!(bytes[0]===0xD0 && bytes[1]===0xCF && bytes[2]===0x11 && bytes[3]===0xE0)){
+    throw new Error('Не похоже на файл .doc (нет сигнатуры OLE/CFB)');
+  }
+  const FREESECT=0xFFFFFFFF, ENDOFCHAIN=0xFFFFFFFE;
+  const sectorShift = readU16(bytes, 30);
+  const sectorSize = 1 << sectorShift;
+  const firstDirSector = readU32(bytes, 48);
+  const miniCutoff = readU32(bytes, 56);
+  const firstMiniFatSector = readU32(bytes, 60);
+  const numMiniFatSectors = readU32(bytes, 64);
+  const firstDifatSector = readU32(bytes, 68);
+
+  const difat = [];
+  for(let i=0;i<109;i++){ const v = readU32(bytes, 76 + i*4); if(v !== FREESECT) difat.push(v); }
+  let sec = firstDifatSector, guard = 0;
+  while(sec !== ENDOFCHAIN && sec !== FREESECT && guard < 100000){
+    const off = 512 + sec*sectorSize;
+    const perSector = sectorSize/4;
+    for(let i=0;i<perSector-1;i++){ const v = readU32(bytes, off + i*4); if(v !== FREESECT) difat.push(v); }
+    sec = readU32(bytes, off + (perSector-1)*4);
+    guard++;
+  }
+  function sectorOffset(s){ return 512 + s*sectorSize; }
+  const fatEntriesPerSector = sectorSize/4;
+  const fat = new Uint32Array(difat.length * fatEntriesPerSector);
+  for(let i=0;i<difat.length;i++){
+    const off = sectorOffset(difat[i]);
+    for(let j=0;j<fatEntriesPerSector;j++) fat[i*fatEntriesPerSector + j] = readU32(bytes, off + j*4);
+  }
+  function readChain(startSector, knownSize){
+    const chunks = []; let s = startSector, guard2 = 0, total = 0;
+    while(s !== ENDOFCHAIN && s !== FREESECT && guard2 < 200000){
+      const off = sectorOffset(s);
+      chunks.push(bytes.subarray(off, off + sectorSize));
+      total += sectorSize; s = fat[s]; guard2++;
+      if(knownSize != null && total >= knownSize) break;
+    }
+    const out = new Uint8Array(knownSize != null ? Math.min(knownSize, total) : total);
+    let p = 0;
+    for(const c of chunks){ const take = Math.min(c.length, out.length - p); out.set(c.subarray(0, take), p); p += take; if(p >= out.length) break; }
+    return out;
+  }
+  const dirBytesFull = readChain(firstDirSector, null);
+  const numEntries = Math.floor(dirBytesFull.length / 128);
+  const entries = [];
+  for(let i=0;i<numEntries;i++){
+    const off = i*128;
+    const nameLenBytes = readU16(dirBytesFull, off+64);
+    const nameChars = Math.max(0, Math.floor(nameLenBytes/2) - (nameLenBytes>0?1:0));
+    let name = '';
+    for(let c=0;c<nameChars;c++) name += String.fromCharCode(readU16(dirBytesFull, off + c*2));
+    const objType = dirBytesFull[off+66];
+    const startSector = readU32(dirBytesFull, off+116);
+    const sizeLow = readU32(dirBytesFull, off+120);
+    entries.push({ name, objType, startSector, size: sizeLow });
+  }
+  const root = entries.find(e => e.objType === 5);
+  if(!root) throw new Error('Не найден корневой элемент в файле .doc');
+  const miniFat = [];
+  if(numMiniFatSectors > 0){
+    const miniFatBytes = readChain(firstMiniFatSector, numMiniFatSectors*sectorSize);
+    const cnt = Math.floor(miniFatBytes.length/4);
+    for(let i=0;i<cnt;i++) miniFat.push(readU32(miniFatBytes, i*4));
+  }
+  const miniStreamData = root.size > 0 ? readChain(root.startSector, root.size) : new Uint8Array(0);
+  const MINI_SECTOR = 64;
+  function readMiniChain(startSector, size){
+    const out = new Uint8Array(size); let s = startSector, p = 0, guard3=0;
+    while(s !== ENDOFCHAIN && s !== FREESECT && p < size && guard3<200000){
+      const off = s*MINI_SECTOR; const take = Math.min(MINI_SECTOR, size-p);
+      out.set(miniStreamData.subarray(off, off+take), p);
+      p += take; s = miniFat[s]; guard3++;
+    }
+    return out;
+  }
+  function getStream(name){
+    const e = entries.find(x => x.name === name && x.objType === 2);
+    if(!e) return null;
+    return e.size < miniCutoff ? readMiniChain(e.startSector, e.size) : readChain(e.startSector, e.size);
+  }
+  return { getStream };
+}
+
+const CP1252_HIGH = {0x80:0x20AC,0x82:0x201A,0x83:0x0192,0x84:0x201E,0x85:0x2026,0x86:0x2020,0x87:0x2021,0x88:0x02C6,0x89:0x2030,0x8A:0x0160,0x8B:0x2039,0x8C:0x0152,0x8E:0x017D,0x91:0x2018,0x92:0x2019,0x93:0x201C,0x94:0x201D,0x95:0x2022,0x96:0x2013,0x97:0x2014,0x98:0x02DC,0x99:0x2122,0x9A:0x0161,0x9B:0x203A,0x9C:0x0153,0x9E:0x017E,0x9F:0x0178};
+
+function extractDocText(arrayBuffer){
+  const bytes = new Uint8Array(arrayBuffer);
+  const cfb = parseCFB(bytes);
+  const wordDoc = cfb.getStream('WordDocument');
+  if(!wordDoc) throw new Error('Не найден поток WordDocument — файл повреждён или это не .doc');
+  if(readU16(wordDoc,0) !== 0xA5EC) throw new Error('Неверная сигнатура FIB — не похоже на файл Word (.doc)');
+  const flagsWord = readU16(wordDoc, 10);
+  const fWhichTblStm = (flagsWord >> 9) & 1;
+  let tableStream = cfb.getStream(fWhichTblStm ? '1Table' : '0Table');
+  if(!tableStream) tableStream = cfb.getStream(fWhichTblStm ? '0Table' : '1Table');
+  if(!tableStream) throw new Error('Не найден поток таблицы (0Table/1Table) в файле .doc');
+
+  const csw = readU16(wordDoc, 32);
+  const cslwOff = 34 + csw*2;
+  const cslw = readU16(wordDoc, cslwOff);
+  const fibRgLwStart = cslwOff + 2;
+  const ccpText = readI32(wordDoc, fibRgLwStart + 12);
+  const fibRgLwEnd = fibRgLwStart + cslw*4;
+  const fibRgFcLcbStart = fibRgLwEnd + 2;
+  const fcClxOff = fibRgFcLcbStart + 33*8;
+  const fcClx = readU32(wordDoc, fcClxOff);
+  const lcbClx = readU32(wordDoc, fcClxOff+4);
+  const clx = tableStream.subarray(fcClx, fcClx + lcbClx);
+
+  let p = 0, pcdtData = null;
+  while(p < clx.length){
+    const clxt = clx[p]; p++;
+    if(clxt === 1){ const cbGrpprl = readU16(clx, p); p += 2 + cbGrpprl; }
+    else if(clxt === 2){ const lcb = readU32(clx, p); p += 4; pcdtData = clx.subarray(p, p+lcb); break; }
+    else throw new Error('Неизвестный элемент Clx в файле .doc (0x'+clxt.toString(16)+')');
+  }
+  if(!pcdtData) throw new Error('Не найдена таблица кусков текста в файле .doc — возможно, документ зашифрован или повреждён');
+
+  const n = Math.floor((pcdtData.length - 4) / 12);
+  const cps = [];
+  for(let i=0;i<=n;i++) cps.push(readI32(pcdtData, i*4));
+  const pcdArrayStart = 4*(n+1);
+  const cp1252Decoder = new TextDecoder('windows-1252');
+  const utf16Decoder = new TextDecoder('utf-16le');
+  const parts = [];
+  for(let i=0;i<n;i++){
+    const pcdOff = pcdArrayStart + i*8;
+    const fcValue = readU32(pcdtData, pcdOff+2);
+    const fCompressed = (fcValue & 0x40000000) !== 0;
+    const fc = fcValue & 0x3FFFFFFF;
+    const count = cps[i+1] - cps[i];
+    if(count <= 0) continue;
+    if(fCompressed) parts.push(cp1252Decoder.decode(wordDoc.subarray(fc >>> 1, (fc >>> 1) + count)));
+    else parts.push(utf16Decoder.decode(wordDoc.subarray(fc, fc + count*2)));
+  }
+  const mainText = parts.join('').slice(0, ccpText);
+  const normalized = mainText
+    .replace(/\r\x07/g, '\n\n')
+    .replace(/[\r\x0c]/g, '\n\n')
+    .replace(/\x0b/g, '\n')
+    .replace(/[\x00\x01\x02]/g, '');
+  const paragraphs = normalized.split(/\n{2,}/).map(s=>s.trim()).filter(Boolean);
+  if(paragraphs.length === 0) throw new Error('Не удалось извлечь текст из .doc (пустой или нестандартный документ)');
+  return paragraphs.join('\n\n');
+}
+
+async function handleLocalFile(side, file){
+  const status = document.getElementById(`localstatus-${side}`);
+  const label = document.getElementById(`sourcelabel-${side}`);
+  status.textContent = `Обработка "${file.name}"...`;
+  const lower = file.name.toLowerCase();
+  try{
+    let content;
+    if(lower.endsWith('.docx')){
+      const buf = await file.arrayBuffer();
+      content = await extractDocxText(buf);
+    } else if(lower.endsWith('.doc')){
+      const buf = await file.arrayBuffer();
+      content = extractDocText(buf);
+    } else if(lower.endsWith('.pdf')){
+      throw new Error('PDF локально не читается.' + (DRIVE_AVAILABLE ? ' Загрузите файл в Google Drive и используйте вкладку "Google Drive".' : ' Сохраните файл как .docx/.doc/.txt и загрузите заново.'));
+    } else {
+      content = await file.text();
+    }
+    document.getElementById(`text-${side}`).value = content;
+    state[side].source = file.name;
+    label.textContent = `Источник: ${file.name} (с компьютера)`;
+    document.getElementById(`head-${side}`).textContent = (side==='left' ? 'Версия 1: ' : 'Версия 2: ') + file.name;
+    status.textContent = `Загружено: ${file.name}`;
+  }catch(e){
+    status.textContent = `Ошибка: ${(e.message||e).toString().slice(0,200)}`;
+  }
+}
+
+document.getElementById('localbtn-left').addEventListener('click', ()=>document.getElementById('localfile-left').click());
+document.getElementById('localbtn-right').addEventListener('click', ()=>document.getElementById('localfile-right').click());
+document.getElementById('localfile-left').addEventListener('change', e=>{ if(e.target.files[0]) handleLocalFile('left', e.target.files[0]); });
+document.getElementById('localfile-right').addEventListener('change', e=>{ if(e.target.files[0]) handleLocalFile('right', e.target.files[0]); });
+
+// ---- diff engine ----
+function splitParagraphs(text, mode){
+  text = (text||'').replace(/\r\n/g,'\n').trim();
+  let effMode = mode;
+  if(effMode === 'auto') effMode = /\n[ \t]*\n/.test(text) ? 'blank' : 'line';
+  let parts;
+  if(effMode === 'blank') parts = text.split(/\n[ \t]*\n+/);
+  else parts = text.split(/\n+/);
+  return parts.map(p=>p.replace(/[ \t]+/g,' ').replace(/\s*\n\s*/g,' ').trim()).filter(p=>p.length>0);
+}
+
+function normWords(s){
+  return s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(Boolean);
+}
+function similarity(a,b){
+  const wa = new Set(normWords(a)), wb = new Set(normWords(b));
+  if(wa.size===0 && wb.size===0) return 1;
+  let inter=0; wa.forEach(w=>{ if(wb.has(w)) inter++; });
+  const union = wa.size + wb.size - inter;
+  return union===0 ? 0 : inter/union;
+}
+
+function lcsDiff(a,b){
+  const n=a.length, m=b.length;
+  const dp = new Array(n+1);
+  for(let i=0;i<=n;i++) dp[i] = new Int32Array(m+1);
+  for(let i=n-1;i>=0;i--){
+    for(let j=m-1;j>=0;j--){
+      dp[i][j] = (a[i]===b[j]) ? dp[i+1][j+1]+1 : Math.max(dp[i+1][j], dp[i][j+1]);
+    }
+  }
+  const ops=[]; let i=0,j=0;
+  while(i<n && j<m){
+    if(a[i]===b[j]){ ops.push({type:'equal', left:a[i], right:b[j]}); i++; j++; }
+    else if(dp[i+1][j] >= dp[i][j+1]){ ops.push({type:'delete', left:a[i], right:null}); i++; }
+    else { ops.push({type:'insert', left:null, right:b[j]}); j++; }
+  }
+  while(i<n){ ops.push({type:'delete', left:a[i], right:null}); i++; }
+  while(j<m){ ops.push({type:'insert', left:null, right:b[j]}); j++; }
+  return ops;
+}
+
+function pairModifications(ops, simThreshold){
+  const result=[]; let k=0;
+  while(k<ops.length){
+    if(ops[k].type==='equal'){ result.push(ops[k]); k++; continue; }
+    const delRun=[], insRun=[];
+    while(k<ops.length && ops[k].type==='delete'){ delRun.push(ops[k].left); k++; }
+    while(k<ops.length && ops[k].type==='insert'){ insRun.push(ops[k].right); k++; }
+    const len = Math.max(delRun.length, insRun.length);
+    for(let x=0;x<len;x++){
+      const L = delRun[x], R = insRun[x];
+      if(L!=null && R!=null){
+        const sim = similarity(L,R);
+        if(sim >= simThreshold) result.push({type:'modify', left:L, right:R});
+        else { result.push({type:'delete', left:L, right:null}); result.push({type:'insert', left:null, right:R}); }
+      } else if(L!=null){ result.push({type:'delete', left:L, right:null}); }
+      else if(R!=null){ result.push({type:'insert', left:null, right:R}); }
+    }
+  }
+  return result;
+}
+
+function runCompare(){
+  document.getElementById('error').style.display='none';
+  const leftText = document.getElementById('text-left').value;
+  const rightText = document.getElementById('text-right').value;
+  if(!leftText.trim() || !rightText.trim()){
+    const err = document.getElementById('error');
+    err.textContent = 'Заполните текст обеих версий (вставьте вручную или загрузите из Google Drive).';
+    err.style.display='block';
+    return;
+  }
+  const splitMode = document.getElementById('splitmode').value;
+  const simThreshold = parseFloat(document.getElementById('simthresh').value);
+  const a = splitParagraphs(leftText, splitMode);
+  const b = splitParagraphs(rightText, splitMode);
+  const rawOps = lcsDiff(a,b);
+  const ops = pairModifications(rawOps, simThreshold);
+
+  let addCount=0, delCount=0, modCount=0;
+  const body = document.getElementById('diffbody');
+  body.innerHTML = '';
+  ops.forEach(op=>{
+    const leftCell = document.createElement('div');
+    const rightCell = document.createElement('div');
+    leftCell.className = 'cell';
+    rightCell.className = 'cell';
+    if(op.type==='equal'){
+      leftCell.classList.add('equal'); rightCell.classList.add('equal');
+      leftCell.textContent = op.left; rightCell.textContent = op.right;
+    } else if(op.type==='delete'){
+      leftCell.classList.add('del'); rightCell.classList.add('empty');
+      leftCell.textContent = op.left; rightCell.textContent = '';
+      delCount++;
+    } else if(op.type==='insert'){
+      leftCell.classList.add('empty'); rightCell.classList.add('add');
+      leftCell.textContent = ''; rightCell.textContent = op.right;
+      addCount++;
+    } else if(op.type==='modify'){
+      leftCell.classList.add('mod-left'); rightCell.classList.add('mod-right');
+      leftCell.textContent = op.left; rightCell.textContent = op.right;
+      modCount++;
+    }
+    body.appendChild(leftCell); body.appendChild(rightCell);
+  });
+
+  document.getElementById('stat-total-left').textContent = a.length;
+  document.getElementById('stat-total-right').textContent = b.length;
+  document.getElementById('stat-add').textContent = addCount;
+  document.getElementById('stat-del').textContent = delCount;
+  document.getElementById('stat-mod').textContent = modCount;
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('hideunchanged').checked = false;
+  applyHideUnchanged(false);
+  document.getElementById('results').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function applyHideUnchanged(hide){
+  document.querySelectorAll('#diffbody .cell.equal').forEach(c=>c.classList.toggle('collapsed', hide));
+}
+document.getElementById('hideunchanged').addEventListener('change', e=>applyHideUnchanged(e.target.checked));
+document.getElementById('comparebtn').addEventListener('click', runCompare);
+</script>
+</body>
+</html>
